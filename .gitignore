@@ -26,8 +26,8 @@ data/
 exports/
 *.sqlite
 *.db
-eval/reports/*.csv
-eval/reports/*.md
+# NOTE: eval/reports/ IS committed — it holds aggregate metrics only (no raw PII)
+# and serves as the prompt/backstop regression history (PRD §9.3).
 
 # OS / editor
 .DS_Store

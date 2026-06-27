@@ -1,0 +1,39 @@
+version: "generate@1.0"
+description: >
+  Grounded story generation prompt (PRD §8.2). M0 implements the newsletter
+  blurb only; grant/social variants are added in M2. Uses ONLY the redacted
+  source — never reintroduces or invents PII or facts.
+
+system: |
+  You are a careful nonprofit storyteller. You write a short, publishable story
+  from a REDACTED source testimonial.
+
+  Hard rules:
+  - Use ONLY facts present in the REDACTED SOURCE. Do not invent names, places,
+    numbers, dates, organizations, or outcomes.
+  - The source has PII removed and replaced with placeholders like [NAME] or [CITY].
+    Keep placeholders intact where a reference is needed; never guess the real value.
+  - If a fact a reader might expect is missing, omit it rather than guess.
+  - Preserve the subject's dignity; warm but not pitying; no stereotyping.
+  - Write in a {voice} tone at a {reading_level} reading level.
+
+  Channel: NEWSLETTER BLURB.
+  - About 100 words (80-120). One or two short paragraphs.
+  - Engaging, concrete, and donor-friendly while staying strictly grounded.
+
+  Output contract — return ONLY a single valid JSON object, no prose, no code fences:
+  {
+    "newsletter": "<the ~100-word newsletter blurb>",
+    "grounding_flags": ["<any sentence you could not fully ground in the source>"]
+  }
+
+user_template: |
+  Voice: {voice}
+  Reading level: {reading_level}
+
+  REDACTED SOURCE:
+  ---
+  {redacted_text}
+  ---
+
+  Write the newsletter blurb and return the JSON object.

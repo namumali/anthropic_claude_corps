@@ -1,0 +1,42 @@
+{
+  "_about": "Gold PII labels for synthetic testimonials. 'text' is the raw span; 'category' uses the PRD §6 taxonomy. The nonprofit's own org name is intentionally NOT labeled (it is the publisher, not subject PII). Expanded to 30 cases in Phase 2 (M1).",
+  "samples": {
+    "sample1.txt": [
+      { "text": "Maria Gonzalez", "category": "NAME" },
+      { "text": "Brightway Logistics", "category": "ORG_SCHOOL" },
+      { "text": "482 Maple Street, Apartment 3B", "category": "ADDRESS" },
+      { "text": "Springfield", "category": "CITY" },
+      { "text": "(217) 555-0143", "category": "PHONE" },
+      { "text": "Maria", "category": "NAME" },
+      { "text": "34", "category": "DOB_AGE" },
+      { "text": "Type 2 diabetes", "category": "HEALTH" },
+      { "text": "maria.gonzalez88@example.com", "category": "EMAIL" }
+    ],
+    "sample2.txt": [
+      { "text": "David Okafor", "category": "NAME" },
+      { "text": "immigrant from Nigeria", "category": "IMMIGRATION" },
+      { "text": "pending asylum case", "category": "IMMIGRATION" },
+      { "text": "312-555-0199", "category": "PHONE" },
+      { "text": "David", "category": "NAME" },
+      { "text": "47", "category": "DOB_AGE" },
+      { "text": "Dunmore Electric", "category": "ORG_SCHOOL" },
+      { "text": "Chicago", "category": "CITY" },
+      { "text": "https://jobs.example.gov", "category": "URL_HANDLE" },
+      { "text": "d.okafor@example.net", "category": "EMAIL" },
+      { "text": "HH-2026-00417", "category": "ID" }
+    ],
+    "sample3.txt": [
+      { "text": "Aisha Rahman", "category": "NAME" },
+      { "text": "Lincoln Elementary School", "category": "ORG_SCHOOL" },
+      { "text": "19 Birchwood Lane", "category": "ADDRESS" },
+      { "text": "Oakdale", "category": "CITY" },
+      { "text": "$4,200", "category": "FINANCIAL" },
+      { "text": "asthma", "category": "HEALTH" },
+      { "text": "Aisha", "category": "NAME" },
+      { "text": "29", "category": "DOB_AGE" },
+      { "text": "Tom", "category": "NAME" },
+      { "text": "tom.bradley@northsidecenter.org", "category": "EMAIL" },
+      { "text": "555-867-5309", "category": "PHONE" }
+    ]
+  }
+}

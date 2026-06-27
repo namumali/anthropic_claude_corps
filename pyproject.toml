@@ -1,0 +1,12 @@
+[project]
+name = "story-bank-builder"
+version = "0.1.0"
+description = "Turn nonprofit testimonials into PII-redacted, on-brand stories (Claude API)."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+# Avoid collecting domain models like `Testimonial` as test classes.
+python_classes = ["Test*Case", "*Tests"]

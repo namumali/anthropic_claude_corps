@@ -1,4 +1,4 @@
-"""End-to-end M0 pipeline + CLI: ingest -> redact -> generate (PRD §7.1).
+"""End-to-end pipeline + CLI: ingest -> redact -> generate -> verify (PRD §7.1).
 
 Usage::
 
@@ -15,10 +15,11 @@ from dataclasses import dataclass
 
 from .client import ModelClient
 from .config import settings
-from .generate import generate_newsletter
+from .generate import generate_story
 from .ingest import ingest_file, ingest_text
 from .redact import redact
 from .schema import RedactionResult, Story, Testimonial
+from .verify import FaithfulnessResult, apply_grounding_flags, check_faithfulness
 
 
 @dataclass
@@ -26,6 +27,7 @@ class PipelineResult:
     testimonial: Testimonial
     redaction: RedactionResult
     story: Story
+    faithfulness: FaithfulnessResult
 
 
 def run_pipeline(
@@ -35,17 +37,24 @@ def run_pipeline(
     reading_level: str | None = None,
     client: ModelClient | None = None,
 ) -> PipelineResult:
-    """Run ingest (already done) -> redact -> generate for one testimonial."""
+    """Run redact -> generate (3 variants) -> faithfulness check for one testimonial."""
     client = client or ModelClient()
     redaction = redact(testimonial, client=client)
-    story = generate_newsletter(
+    story = generate_story(
         redaction,
         voice=voice,
         reading_level=reading_level,
         source_hash=testimonial.source_hash,
         client=client,
     )
-    return PipelineResult(testimonial=testimonial, redaction=redaction, story=story)
+    faithfulness = check_faithfulness(redaction.redacted_text, story, client=client)
+    apply_grounding_flags(story, faithfulness)
+    return PipelineResult(
+        testimonial=testimonial,
+        redaction=redaction,
+        story=story,
+        faithfulness=faithfulness,
+    )
 
 
 def _print_report(result: PipelineResult) -> None:
@@ -65,18 +74,28 @@ def _print_report(result: PipelineResult) -> None:
     else:
         print("  (none reported)")
 
-    print("\n" + rule)
-    print(f"NEWSLETTER STORY  (voice={result.story.voice}, "
-          f"reading_level={result.story.reading_level})")
-    print(rule)
-    print(result.story.variants.newsletter)
-
-    if result.story.grounding_flags:
+    variants = result.story.variants
+    for channel, text in (
+        ("GRANT PARAGRAPH", variants.grant),
+        ("NEWSLETTER BLURB", variants.newsletter),
+        (f"SOCIAL CAPTION ({len(variants.social)} chars)", variants.social),
+    ):
         print("\n" + rule)
-        print("GROUNDING FLAGS (review before publishing)")
+        print(f"{channel}  (voice={result.story.voice}, "
+              f"reading_level={result.story.reading_level})")
         print(rule)
+        print(text or "(empty)")
+
+    print("\n" + rule)
+    print(f"FAITHFULNESS: {result.faithfulness.score:.3f} "
+          f"({result.faithfulness.total_unsupported} unsupported / "
+          f"{result.faithfulness.total_claims} claims)")
+    print(rule)
+    if result.story.grounding_flags:
         for flag in result.story.grounding_flags:
             print(f"  - {flag}")
+    else:
+        print("  (all claims grounded)")
 
     print("\n" + rule)
     print(f"status={result.story.status.value}  "
@@ -87,7 +106,7 @@ def _print_report(result: PipelineResult) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Story Bank Builder — M0 pipeline (ingest -> redact -> newsletter)."
+        description="Story Bank Builder pipeline (ingest -> redact -> 3 variants -> verify)."
     )
     parser.add_argument("path", nargs="?", help="Path to a .txt/.md testimonial.")
     parser.add_argument("--text", help="Raw testimonial text (instead of a file path).")

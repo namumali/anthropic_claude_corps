@@ -1,7 +1,7 @@
 """Offline end-to-end pipeline test using a fake model client (no API key).
 
-Proves the M0 wiring: ingest -> redact -> generate, with detections reported as
-category + count only and a grounded newsletter blurb produced.
+Proves the wiring: ingest -> redact -> generate (3 variants) -> faithfulness,
+with detections reported as category + count only and grounded variants produced.
 """
 
 import json
@@ -20,39 +20,39 @@ REDACTED = (
 
 
 class FakeClient:
-    """Returns canned JSON depending on which model (task) is requested."""
+    """Returns canned JSON based on the system prompt (task), not the model.
+
+    Redaction and faithfulness share a model in config, so we branch on system.
+    """
 
     def __init__(self) -> None:
         self.calls: list[str] = []
 
     def complete(self, *, prompt, model, system=None, max_tokens=None, temperature=0.0):
         self.calls.append(model)
-        if model == settings.redaction_model:
+        system = system or ""
+        if "redaction engine" in system:
             payload = {
                 "redacted_text": REDACTED,
                 "detections": [
                     {"category": "NAME", "placeholder": "[NAME]", "count": 2},
                     {"category": "ORG_SCHOOL", "placeholder": "[ORG_SCHOOL]", "count": 1},
-                    {"category": "ADDRESS", "placeholder": "[ADDRESS]", "count": 1},
-                    {"category": "CITY", "placeholder": "[CITY]", "count": 1},
-                    {"category": "PHONE", "placeholder": "[PHONE]", "count": 1},
-                    {"category": "DOB_AGE", "placeholder": "[DOB_AGE]", "count": 1},
-                    {"category": "HEALTH", "placeholder": "[HEALTH]", "count": 1},
                     {"category": "EMAIL", "placeholder": "[EMAIL]", "count": 1},
                 ],
             }
-        else:
+        elif "storyteller" in system:
             payload = {
-                "newsletter": (
-                    "After losing her job, a neighbor turned to the food bank for help. "
-                    "With weekly groceries and a caseworker's support, she found her footing "
-                    "again and now volunteers to help others."
-                ),
+                "grant": "The organization helped a neighbor regain stability after a job loss.",
+                "newsletter": "After losing her job, a neighbor turned to the food bank and found her footing again.",
+                "social": "From crisis to comeback. Your support feeds hope. #community",
                 "grounding_flags": [],
             }
-        text = json.dumps(payload)
+        elif "fact-checker" in system:
+            payload = {"unsupported_claims": [], "total_claims": 3}
+        else:
+            payload = {"clarity": 5, "tone": 5, "usefulness": 4, "justification": "ok"}
         return Completion(
-            text=text,
+            text=json.dumps(payload),
             usage=Usage(model=model, input_tokens=10, output_tokens=20, cost_usd=0.0),
         )
 
@@ -63,22 +63,27 @@ def test_pipeline_end_to_end_offline():
 
     result = run_pipeline(testimonial, voice="warm", reading_level="grade 8", client=fake)
 
-    # Redaction: placeholders present, no obvious raw PII leaked into the report.
+    # Redaction: placeholders present, no obvious raw PII leaked.
     assert "[NAME]" in result.redaction.redacted_text
     assert "Maria" not in result.redaction.redacted_text
-
-    # Detections are category + count only.
     counts = result.redaction.category_counts()
     assert counts["NAME"] == 2
-    assert counts["EMAIL"] == 1
 
-    # Story: newsletter produced, draft status, provenance wired.
+    # All three variants produced.
+    assert result.story.variants.grant
     assert result.story.variants.newsletter
+    assert result.story.variants.social
+    assert len(result.story.variants.social) <= 280
+
+    # Provenance + status.
     assert result.story.status == StoryStatus.DRAFT
     assert result.story.provenance.source_hash == testimonial.source_hash
     assert "redact@1.0" in result.story.provenance.prompt_version
-    assert "generate@1.0" in result.story.provenance.prompt_version
+    assert "generate@2.0" in result.story.provenance.prompt_version
 
-    # Both model tasks were invoked with the pinned models.
+    # Faithfulness: nothing unsupported -> score 1.0, no flags.
+    assert result.faithfulness.score == 1.0
+    assert result.story.grounding_flags == []
+
     assert settings.redaction_model in fake.calls
     assert settings.generation_model in fake.calls

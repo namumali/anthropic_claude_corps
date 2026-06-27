@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     eval_dataset_dir: Path = PROJECT_ROOT / "eval" / "dataset"
     eval_reports_dir: Path = PROJECT_ROOT / "eval" / "reports"
+    # Pilot metrics log (PII-free). Lives under data/ (gitignored).
+    metrics_path: Path = PROJECT_ROOT / "data" / "metrics.jsonl"
 
     thresholds: Thresholds = Field(default_factory=Thresholds)
 

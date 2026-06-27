@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.story_bank import metrics  # noqa: E402
 from src.story_bank.config import VOICE_PRESETS, settings  # noqa: E402
 from src.story_bank.demo import DemoClient  # noqa: E402
 from src.story_bank.export import ConsentError, export_json, publishable_export_json  # noqa: E402
@@ -58,6 +59,8 @@ def _init_state() -> None:
     ss.setdefault("redaction", None)
     ss.setdefault("story", None)
     ss.setdefault("faithfulness", None)
+    ss.setdefault("tracking_id", None)
+    ss.setdefault("baseline_minutes", 30.0)
 
 
 def _get_client():
@@ -98,8 +101,20 @@ def _sidebar() -> None:
         st.sidebar.write(f"{prefix}{label}")
 
     st.sidebar.divider()
+    with st.sidebar.expander("📊 Pilot metrics"):
+        st.session_state.baseline_minutes = st.number_input(
+            "Baseline min/story (before tool)", min_value=0.0,
+            value=float(st.session_state.baseline_minutes), step=1.0,
+        )
+        summary = metrics.summarize(metrics.load_events(), st.session_state.baseline_minutes)
+        st.metric("Approved stories", summary.stories_approved)
+        st.metric("Avg min/story", summary.avg_minutes if summary.avg_minutes is not None else "—")
+        st.metric("PII incidents", summary.pii_incidents)
+        st.caption(summary.resume_metric())
+
+    st.sidebar.divider()
     if st.sidebar.button("Start over", use_container_width=True):
-        for k in ("testimonial", "redaction", "story", "faithfulness"):
+        for k in ("testimonial", "redaction", "story", "faithfulness", "tracking_id"):
             st.session_state[k] = None
         _goto(0)
         st.rerun()
@@ -134,6 +149,8 @@ def _step_input() -> None:
         st.session_state.redaction = redaction
         st.session_state.story = None
         st.session_state.faithfulness = None
+        st.session_state.tracking_id = testimonial.id
+        metrics.record_event(metrics.STORY_STARTED, testimonial.id)
         _goto(1)
         st.rerun()
 
@@ -301,11 +318,13 @@ def _step_consent() -> None:
         story.status = StoryStatus.APPROVED
         story.provenance.reviewer = reviewer
         story.provenance.reviewed_at = datetime.now(timezone.utc)
+        metrics.record_event(metrics.STORY_APPROVED, st.session_state.tracking_id or story.id)
         st.rerun()
     if c2.button("❌ Reject"):
         story.status = StoryStatus.REJECTED
         story.provenance.reviewer = reviewer
         story.provenance.reviewed_at = datetime.now(timezone.utc)
+        metrics.record_event(metrics.STORY_REJECTED, st.session_state.tracking_id or story.id)
         st.rerun()
 
     st.info(f"Status: **{story.status.value}** · "
@@ -362,12 +381,25 @@ def _step_export() -> None:
             st.error(str(exc))
         else:
             st.success("Consent recorded and story approved — publishable export unlocked.")
-            st.download_button(
+            if st.download_button(
                 "Download PUBLISHABLE JSON", data=data,
                 file_name=f"story_{story.id}_publishable.json", mime="application/json",
-            )
+            ):
+                metrics.record_event(metrics.STORY_EXPORTED, st.session_state.tracking_id or story.id)
     else:
         st.error("Publishable export is blocked until the story is APPROVED with recorded consent.")
+
+    st.divider()
+    st.subheader("Pilot feedback (optional)")
+    col1, col2 = st.columns(2)
+    score = col1.slider("Staff satisfaction (1-5)", 1, 5, 5)
+    if col1.button("Save rating"):
+        metrics.record_event(metrics.SATISFACTION, st.session_state.tracking_id or story.id, score=score)
+        st.success("Rating recorded.")
+    if col2.checkbox("A PII leak was spotted in this story"):
+        if col2.button("Report PII incident"):
+            metrics.record_event(metrics.PII_INCIDENT, st.session_state.tracking_id or story.id)
+            st.warning("PII incident recorded.")
 
     if st.button("← Back"):
         _goto(4); st.rerun()

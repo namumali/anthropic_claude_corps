@@ -11,11 +11,15 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from anthropic import Anthropic
+from anthropic import Anthropic, APIError
 
 from .config import settings
 
 logger = logging.getLogger("story_bank.client")
+
+
+class ModelCallError(RuntimeError):
+    """Raised when the Anthropic API call fails after the SDK's retries."""
 
 # USD per 1M tokens (input, output). Used only for the cost meter (PRD §11/§5).
 # Keep in sync with pinned model versions in config.py.
@@ -87,7 +91,15 @@ class ModelClient:
         if system is not None:
             kwargs["system"] = system
 
-        response = self._client.messages.create(**kwargs)
+        try:
+            response = self._client.messages.create(**kwargs)
+        except APIError as exc:
+            # Log the error type only — never the prompt/response content (PRD §11).
+            logger.error("model_call_failed model=%s error=%s", model, type(exc).__name__)
+            raise ModelCallError(
+                f"Anthropic API call failed for model '{model}' after retries: "
+                f"{type(exc).__name__}"
+            ) from exc
 
         text = "".join(
             block.text for block in response.content if getattr(block, "type", None) == "text"

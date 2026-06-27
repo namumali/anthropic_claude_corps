@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 from dataclasses import dataclass
 
 from .client import ModelClient
@@ -21,6 +22,8 @@ from .redact import redact
 from .schema import RedactionResult, Story, Testimonial
 from .verify import FaithfulnessResult, apply_grounding_flags, check_faithfulness
 
+logger = logging.getLogger("story_bank.pipeline")
+
 
 @dataclass
 class PipelineResult:
@@ -28,6 +31,8 @@ class PipelineResult:
     redaction: RedactionResult
     story: Story
     faithfulness: FaithfulnessResult
+    elapsed_s: float = 0.0
+    cost_usd: float = 0.0
 
 
 def run_pipeline(
@@ -37,8 +42,15 @@ def run_pipeline(
     reading_level: str | None = None,
     client: ModelClient | None = None,
 ) -> PipelineResult:
-    """Run redact -> generate (3 variants) -> faithfulness check for one testimonial."""
+    """Run redact -> generate (3 variants) -> faithfulness check for one testimonial.
+
+    Records per-story latency and cost (PRD §5/§11) and warns if the cost exceeds
+    the configured budget.
+    """
     client = client or ModelClient()
+    cost_before = getattr(client, "cumulative_cost_usd", 0.0)
+    start = time.perf_counter()
+
     redaction = redact(testimonial, client=client)
     story = generate_story(
         redaction,
@@ -49,11 +61,28 @@ def run_pipeline(
     )
     faithfulness = check_faithfulness(redaction.redacted_text, story, client=client)
     apply_grounding_flags(story, faithfulness)
+
+    elapsed_s = time.perf_counter() - start
+    cost_usd = getattr(client, "cumulative_cost_usd", 0.0) - cost_before
+    logger.info("pipeline_complete elapsed_s=%.2f cost_usd=%.6f", elapsed_s, cost_usd)
+    if cost_usd > settings.thresholds.cost_per_story_usd_max:
+        logger.warning(
+            "cost_per_story_exceeded cost_usd=%.6f budget_usd=%.6f",
+            cost_usd, settings.thresholds.cost_per_story_usd_max,
+        )
+    if elapsed_s > settings.thresholds.latency_p95_s_max:
+        logger.warning(
+            "latency_exceeded elapsed_s=%.2f budget_s=%.2f",
+            elapsed_s, settings.thresholds.latency_p95_s_max,
+        )
+
     return PipelineResult(
         testimonial=testimonial,
         redaction=redaction,
         story=story,
         faithfulness=faithfulness,
+        elapsed_s=elapsed_s,
+        cost_usd=cost_usd,
     )
 
 
@@ -101,6 +130,7 @@ def _print_report(result: PipelineResult) -> None:
     print(f"status={result.story.status.value}  "
           f"source_hash={result.testimonial.source_hash}  "
           f"prompt_version={result.story.provenance.prompt_version}")
+    print(f"latency={result.elapsed_s:.2f}s  cost=${result.cost_usd:.6f}")
     print(rule)
 
 

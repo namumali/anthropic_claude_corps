@@ -81,6 +81,7 @@ Reports (aggregate metrics only, no PII) are written to `eval/reports/` and comm
 - **Secrets externalized:** API key via `.env`/secrets manager, held as `SecretStr`; `.env` is gitignored.
 - **Consent gate:** publishable export is blocked unless status is `approved` with recorded consent.
 - **Dependency scan:** `pip-audit` runs in CI.
+- **Container hardening:** the image applies OS security updates at build time and runs as a non-root user. Any residual base-image advisories are upstream Debian OS packages (not app code); rebuilding the image picks up patched bases as they ship.
 
 ## Project structure
 

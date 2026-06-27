@@ -189,6 +189,36 @@ def redact(testimonial: Testimonial, client: ModelClient | None = None) -> Redac
     )
 
 
+def redact_terms(
+    text: str, terms: list[str], category: PIICategory = PIICategory.OTHER
+) -> tuple[str, list[Detection]]:
+    """Manually redact user-specified terms (UI override / addition).
+
+    Each non-empty term is replaced (case-insensitive, whole occurrences) with the
+    chosen category placeholder. Returns the new text and one detection per term
+    actually found.
+    """
+    placeholder = f"[{category.value}]"
+    detections: list[Detection] = []
+    for term in terms:
+        term = term.strip()
+        if not term:
+            continue
+        pattern = re.compile(re.escape(term), re.IGNORECASE)
+        new_text, n = pattern.subn(placeholder, text)
+        if n:
+            text = new_text
+            detections.append(
+                Detection(
+                    category=category,
+                    placeholder=placeholder,
+                    count=n,
+                    source=DetectionSource.BACKSTOP,
+                )
+            )
+    return text, detections
+
+
 def backstop_only(testimonial: Testimonial) -> RedactionResult:
     """Deterministic-only redaction (no model). Used for offline eval / smoke tests.
 

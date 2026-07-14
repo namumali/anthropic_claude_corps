@@ -97,6 +97,7 @@ tests/            unit + offline end-to-end (no API key required)
 ```
 
 ## Documentation
+- [Demo & feature walkthrough](docs/DEMO.md) — screenshots + real output, from scratch
 - [Business Requirements (BRD)](docs/BRD.md)
 - [Product Requirements (PRD)](docs/PRD.md)
 - [Execution Plan](docs/EXECUTION_PLAN.md) — Phase 0 → M5

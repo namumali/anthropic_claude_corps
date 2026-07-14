@@ -128,6 +128,26 @@ def _sidebar() -> None:
 # Step 1 — Input
 # --------------------------------------------------------------------------- #
 
+_SAMPLE_PATH = ROOT / "samples" / "demo_testimonial.txt"
+
+
+def _process_text(text: str) -> None:
+    """Ingest + redact the given text, store state, and advance to redaction review."""
+    with st.spinner("Redacting PII..."):
+        testimonial = ingest_text(text)
+        client = _get_client()
+        kwargs = {"client": client} if client is not None else {}
+        redaction = redact(testimonial, **kwargs)
+    st.session_state.testimonial = testimonial
+    st.session_state.redaction = redaction
+    st.session_state.story = None
+    st.session_state.faithfulness = None
+    st.session_state.tracking_id = testimonial.id
+    metrics.record_event(metrics.STORY_STARTED, testimonial.id)
+    _goto(1)
+    st.rerun()
+
+
 def _step_input() -> None:
     st.header("1. Input")
     st.write("Paste a testimonial or upload a `.txt` / `.md` file, then process it.")
@@ -140,23 +160,18 @@ def _step_input() -> None:
     text = st.text_area("Testimonial text", value=default_text, height=260,
                         placeholder="Paste the raw interview / intake notes here...")
 
-    if st.button("Process →", type="primary"):
+    col_a, col_b = st.columns([1, 1])
+    if col_a.button("Process →", type="primary"):
         if not text.strip():
             st.error("Please paste or upload some text first.")
-            return
-        with st.spinner("Redacting PII..."):
-            testimonial = ingest_text(text)
-            client = _get_client()
-            kwargs = {"client": client} if client is not None else {}
-            redaction = redact(testimonial, **kwargs)
-        st.session_state.testimonial = testimonial
-        st.session_state.redaction = redaction
-        st.session_state.story = None
-        st.session_state.faithfulness = None
-        st.session_state.tracking_id = testimonial.id
-        metrics.record_event(metrics.STORY_STARTED, testimonial.id)
-        _goto(1)
-        st.rerun()
+        else:
+            _process_text(text)
+    if col_b.button("Load sample testimonial",
+                    help="Loads a bundled synthetic testimonial (no real PII) and redacts it."):
+        if _SAMPLE_PATH.exists():
+            _process_text(_SAMPLE_PATH.read_text(encoding="utf-8"))
+        else:
+            st.error(f"Sample file not found: {_SAMPLE_PATH}")
 
 
 # --------------------------------------------------------------------------- #

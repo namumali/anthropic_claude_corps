@@ -136,12 +136,17 @@ def _print_report(result: PipelineResult) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Story Bank Builder pipeline (ingest -> redact -> 3 variants -> verify)."
+        description="StoryVault pipeline (ingest -> redact -> 3 variants -> verify)."
     )
     parser.add_argument("path", nargs="?", help="Path to a .txt/.md testimonial.")
     parser.add_argument("--text", help="Raw testimonial text (instead of a file path).")
     parser.add_argument("--voice", default=None, help="Voice preset or free-form voice.")
     parser.add_argument("--reading-level", default=None, help="Target reading level.")
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Run offline with the deterministic DemoClient (no API key needed).",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -160,14 +165,23 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Ingest error: {exc}", file=sys.stderr)
         return 2
 
-    try:
-        settings.require_api_key()
-    except RuntimeError as exc:
-        print(f"Config error: {exc}", file=sys.stderr)
-        return 3
+    client: ModelClient | None = None
+    if args.demo:
+        from .demo import DemoClient
+
+        client = DemoClient()
+        print("Running in DEMO mode (offline, deterministic — not model output).\n",
+              file=sys.stderr)
+    else:
+        try:
+            settings.require_api_key()
+        except RuntimeError as exc:
+            print(f"Config error: {exc}", file=sys.stderr)
+            print("Tip: pass --demo to run offline without an API key.", file=sys.stderr)
+            return 3
 
     result = run_pipeline(
-        testimonial, voice=args.voice, reading_level=args.reading_level
+        testimonial, voice=args.voice, reading_level=args.reading_level, client=client
     )
     _print_report(result)
     return 0

@@ -1,4 +1,4 @@
-"""Pydantic data model for Story Bank Builder (PRD §6).
+"""Pydantic data model for StoryVault (PRD §6).
 
 Privacy invariant (PRD §12): ``Detection`` stores **category + count only** — it
 never holds the raw PII value. Raw ``source_text`` is transient and excluded from

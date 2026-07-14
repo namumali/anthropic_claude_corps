@@ -1,4 +1,4 @@
-"""Story Bank Builder — Streamlit UI (PRD §10, M3).
+"""StoryVault — Streamlit UI (PRD §10, M3).
 
 Six-step, no-code flow a non-technical staffer can run start to finish:
     Input -> Redaction review -> Voice & channels -> Story review
@@ -24,6 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# Imports below the sys.path bootstrap so `src` resolves when Streamlit runs
+# this file directly (see above). E402/C0413 are expected and intentional here.
+# pylint: disable=wrong-import-position
 from src.story_bank import metrics  # noqa: E402
 from src.story_bank.config import VOICE_PRESETS, settings  # noqa: E402
 from src.story_bank.demo import DemoClient  # noqa: E402
@@ -38,6 +41,7 @@ from src.story_bank.schema import (  # noqa: E402
     StoryStatus,
 )
 from src.story_bank.verify import apply_grounding_flags, check_faithfulness  # noqa: E402
+# pylint: enable=wrong-import-position
 
 STEPS = [
     "1. Input",
@@ -48,7 +52,7 @@ STEPS = [
     "6. Export",
 ]
 
-st.set_page_config(page_title="Story Bank Builder", page_icon="📝", layout="wide")
+st.set_page_config(page_title="StoryVault", page_icon="📝", layout="wide")
 
 
 def _init_state() -> None:
@@ -79,7 +83,7 @@ def _goto(step: int) -> None:
 # --------------------------------------------------------------------------- #
 
 def _sidebar() -> None:
-    st.sidebar.title("Story Bank Builder")
+    st.sidebar.title("StoryVault")
     st.sidebar.caption("Testimonial → PII-redacted, on-brand stories")
 
     has_key = settings.has_api_key()
@@ -202,9 +206,11 @@ def _step_redaction() -> None:
 
     c1, c2 = st.columns(2)
     if c1.button("← Back"):
-        _goto(0); st.rerun()
+        _goto(0)
+        st.rerun()
     if c2.button("Looks good →", type="primary"):
-        _goto(2); st.rerun()
+        _goto(2)
+        st.rerun()
 
 
 # --------------------------------------------------------------------------- #
@@ -225,7 +231,8 @@ def _step_voice() -> None:
 
     c1, c2 = st.columns(2)
     if c1.button("← Back"):
-        _goto(1); st.rerun()
+        _goto(1)
+        st.rerun()
     if c2.button("Generate →", type="primary"):
         redaction = st.session_state.redaction
         with st.spinner("Generating variants and checking faithfulness..."):
@@ -278,9 +285,11 @@ def _step_story() -> None:
 
     c1, c2 = st.columns(2)
     if c1.button("← Back"):
-        _goto(2); st.rerun()
+        _goto(2)
+        st.rerun()
     if c2.button("Looks good →", type="primary"):
-        _goto(4); st.rerun()
+        _goto(4)
+        st.rerun()
 
 
 # --------------------------------------------------------------------------- #
@@ -333,9 +342,11 @@ def _step_consent() -> None:
 
     b1, b2 = st.columns(2)
     if b1.button("← Back"):
-        _goto(3); st.rerun()
+        _goto(3)
+        st.rerun()
     if b2.button("Go to export →"):
-        _goto(5); st.rerun()
+        _goto(5)
+        st.rerun()
 
 
 # --------------------------------------------------------------------------- #
@@ -402,7 +413,8 @@ def _step_export() -> None:
             st.warning("PII incident recorded.")
 
     if st.button("← Back"):
-        _goto(4); st.rerun()
+        _goto(4)
+        st.rerun()
 
 
 # --------------------------------------------------------------------------- #

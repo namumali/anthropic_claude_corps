@@ -68,9 +68,15 @@ _RULES: list[BackstopRule] = [
         PIICategory.ID,
         re.compile(r"\b[A-Z]{2,}-(?:[A-Z0-9]+-)*[A-Z0-9]*\d[A-Z0-9]*\b"),
     ),
+    # Keyword-prefixed IDs (e.g. "case #A12345", "ID: 998877"). The trailing token
+    # must contain a digit so plain words like "caseworker" / "case reference"
+    # are not misread as identifiers.
     BackstopRule(
         PIICategory.ID,
-        re.compile(r"\b(?:ID|case|record|file)\s*#?\s*[:#]?\s*[A-Z0-9]{4,}\b", re.IGNORECASE),
+        re.compile(
+            r"\b(?:ID|case|record|file)\s*#?\s*[:#]?\s*(?=[A-Za-z0-9]*\d)[A-Z0-9]{4,}\b",
+            re.IGNORECASE,
+        ),
     ),
     # Phone numbers: (217) 555-0143, 312-555-0199, 555.867.5309, +1 555 555 5555
     BackstopRule(
@@ -112,13 +118,19 @@ def apply_backstop(text: str) -> tuple[str, list[Detection]]:
     for rule in _RULES:
         placeholder = f"[{rule.category.value}]"
 
-        def _replace(match: re.Match[str]) -> str:
+        # Bind loop vars as defaults so the closure doesn't capture them by
+        # reference (avoids the cell-var-from-loop pitfall).
+        def _replace(
+            match: re.Match[str],
+            _category: PIICategory = rule.category,
+            _placeholder: str = placeholder,
+        ) -> str:
             # Skip matches that fall inside an already-inserted placeholder.
             protected = _spans_of_placeholders(match.string)
             if _overlaps(match.start(), match.end(), protected):
                 return match.group(0)
-            counts[rule.category] = counts.get(rule.category, 0) + 1
-            return placeholder
+            counts[_category] = counts.get(_category, 0) + 1
+            return _placeholder
 
         text = rule.pattern.sub(_replace, text)
 

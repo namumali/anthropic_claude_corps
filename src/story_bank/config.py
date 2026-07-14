@@ -1,4 +1,4 @@
-"""Central configuration for Story Bank Builder.
+"""Central configuration for StoryVault.
 
 Loads secrets and tunables from the environment (via a local ``.env`` during
 development) using ``pydantic-settings``. The Anthropic API key is held as a

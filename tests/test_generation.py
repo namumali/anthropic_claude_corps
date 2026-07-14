@@ -8,7 +8,6 @@ import json
 import pytest
 
 from src.story_bank.client import Completion, Usage
-from src.story_bank.config import settings
 from src.story_bank.generate import generate_story, resolve_voice
 from src.story_bank.quality import score_quality
 from src.story_bank.schema import RedactionResult, Story, StoryVariants

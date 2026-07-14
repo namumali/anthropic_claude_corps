@@ -1,10 +1,10 @@
 # Execution Plan
-## Story Bank Builder — Build from Scratch to Production
+## StoryVault — Build from Scratch to Production
 
 | Field | Value |
 |---|---|
 | **Document** | Step-by-Step Execution Plan |
-| **Product** | Story Bank Builder |
+| **Product** | StoryVault |
 | **Version** | 1.0 |
 | **Last updated** | 2026-06-27 |
 | **Source docs** | `BRD.md`, `PRD.md` |

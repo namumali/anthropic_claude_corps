@@ -1,4 +1,4 @@
-# Story Bank Builder
+# StoryVault
 
 > **Turns nonprofit testimonials into PII-redacted, on-brand stories for grants, newsletters, and social — targeting ≥ 99% PII redaction recall with 0 leaks, and cutting story prep from ~30 min to under 3 min (human-gated).**
 
@@ -6,10 +6,10 @@ An AI-assisted tool (Anthropic Claude API + Streamlit) that converts raw intervi
 
 Built as the flagship project for a **Claude Corps Fellowship** application to demonstrate the three trained skills end-to-end: **prompt design, building with the Claude API, and AI evaluation** — with a responsible, human-in-the-loop, consent-first design.
 
-![Story Bank Builder UI — input step](docs/assets/ui_input.png)
+![StoryVault UI — input step](docs/assets/ui_input.png)
 
 ## Why it matters
-Small nonprofits run on stories, but turning raw interviews into publishable, privacy-safe content is slow and risky. Story Bank Builder makes it fast and safe: AI proposes, a person approves, and nothing publishable leaves without recorded consent.
+Small nonprofits run on stories, but turning raw interviews into publishable, privacy-safe content is slow and risky. StoryVault makes it fast and safe: AI proposes, a person approves, and nothing publishable leaves without recorded consent.
 
 ## Quickstart
 
@@ -24,8 +24,9 @@ cp .env.example .env   # then add ANTHROPIC_API_KEY
 # 3a. Run the no-code UI (Demo mode works without a key)
 streamlit run app/streamlit_app.py
 
-# 3b. Or the CLI on a sample
-python -m src.story_bank.pipeline eval/dataset/sample1.txt
+# 3b. Or the CLI on a sample (add --demo to run offline, no API key)
+python -m src.story_bank.pipeline samples/demo_testimonial.txt --demo
+python -m src.story_bank.pipeline eval/dataset/sample1.txt   # live model (needs key)
 ```
 
 Run it in Docker:

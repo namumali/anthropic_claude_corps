@@ -49,7 +49,7 @@ def load_events(path: Path | None = None) -> list[dict]:
     path = Path(path or settings.metrics_path)
     if not path.exists():
         return []
-    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def _parse(ts: str) -> datetime:

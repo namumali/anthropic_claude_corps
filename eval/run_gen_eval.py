@@ -65,7 +65,7 @@ class GenAggregate:
 
 
 def load_cases(path: Path) -> list[dict]:
-    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def run(client: ModelClient | None = None, limit: int | None = None) -> tuple[GenAggregate, dict]:

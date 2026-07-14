@@ -1,10 +1,10 @@
 # Product Requirements Document (PRD)
-## Story Bank Builder
+## StoryVault
 
 | Field | Value |
 |---|---|
 | **Document** | Product Requirements Document (PRD) |
-| **Product** | Story Bank Builder |
+| **Product** | StoryVault |
 | **Version** | 1.0 |
 | **Status** | Draft for review |
 | **Author** | Claude Corps Fellowship Applicant |
@@ -15,7 +15,7 @@
 
 ## 1. Overview
 
-Story Bank Builder transforms raw nonprofit testimonials (interviews, intake notes, volunteer write-ups) into short, on-brand, **PII-redacted** stories ready for grants, newsletters, and social media. It is powered by the Anthropic Claude API, enforces a consent gate, and ships every story with a transparent redaction report.
+StoryVault transforms raw nonprofit testimonials (interviews, intake notes, volunteer write-ups) into short, on-brand, **PII-redacted** stories ready for grants, newsletters, and social media. It is powered by the Anthropic Claude API, enforces a consent gate, and ships every story with a transparent redaction report.
 
 This PRD specifies the product's behavior, architecture, data model, prompts, evaluation strategy, and the staged plan to take it from prototype to production. Business rationale lives in `BRD.md`.
 
@@ -397,4 +397,4 @@ story-bank-builder/
 
 ## 17. Appendix — Resume / Portfolio Framing
 
-> **Story Bank Builder** — Built an AI tool (Claude API + Streamlit) that converts nonprofit interviews into grant- and newsletter-ready stories with automated PII redaction. Achieved **≥ 99% PII redaction recall / 0 leaks** across a 30-case labeled eval and cut story prep from **~30 min to under 3 min**. Demonstrates prompt design, API development, and AI evaluation with a human-in-the-loop, consent-first design.
+> **StoryVault** — Built an AI tool (Claude API + Streamlit) that converts nonprofit interviews into grant- and newsletter-ready stories with automated PII redaction. Achieved **≥ 99% PII redaction recall / 0 leaks** across a 30-case labeled eval and cut story prep from **~30 min to under 3 min**. Demonstrates prompt design, API development, and AI evaluation with a human-in-the-loop, consent-first design.

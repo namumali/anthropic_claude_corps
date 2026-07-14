@@ -47,6 +47,21 @@ def test_backstop_catches_url_and_handle():
     assert text.count("[URL_HANDLE]") == 2
 
 
+def test_backstop_keyword_id_requires_a_digit():
+    # Plain words that merely start with a keyword must NOT be redacted as IDs.
+    text, dets = apply_backstop(
+        "A caseworker reviewed his case reference and updated the file notes."
+    )
+    assert "[ID]" not in text
+    assert "caseworker" in text
+    assert PIICategory.ID not in _categories(dets)
+
+    # But a real keyword-prefixed identifier is still caught.
+    text2, dets2 = apply_backstop("His case #A12345 is open.")
+    assert "A12345" not in text2
+    assert PIICategory.ID in _categories(dets2)
+
+
 def test_backstop_does_not_touch_existing_placeholders():
     original = "[NAME] lives in [CITY] and is healthy."
     text, dets = apply_backstop(original)

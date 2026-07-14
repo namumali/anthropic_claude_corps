@@ -1,10 +1,10 @@
 # Business Requirements Document (BRD)
-## Story Bank Builder
+## StoryVault
 
 | Field | Value |
 |---|---|
 | **Document** | Business Requirements Document (BRD) |
-| **Product** | Story Bank Builder |
+| **Product** | StoryVault |
 | **Version** | 1.0 |
 | **Status** | Draft for review |
 | **Author** | Claude Corps Fellowship Applicant |
@@ -17,7 +17,7 @@
 
 Small nonprofits run on stories. A single compelling client testimonial can win a grant, anchor a fundraising appeal, or fill a newsletter. But the raw material — long interviews, intake notes, voice memos, volunteer write-ups — sits unused because turning it into publishable, **privacy-safe** content is slow, manual work that staff rarely have time for. Worse, when staff *do* publish, they risk leaking personally identifiable information (PII) about vulnerable people they serve.
 
-**Story Bank Builder** is an AI-assisted tool that ingests raw testimonials and produces short, on-brand, **PII-redacted** stories ready for grants, newsletters, and social media — each with a transparent redaction report and a consent gate so staff stay in control.
+**StoryVault** is an AI-assisted tool that ingests raw testimonials and produces short, on-brand, **PII-redacted** stories ready for grants, newsletters, and social media — each with a transparent redaction report and a consent gate so staff stay in control.
 
 The product is built on the Anthropic Claude API and is designed to be operated by a non-technical staff member. This BRD defines the business rationale, stakeholders, scope, and success criteria. The companion **PRD** defines the product behavior, architecture, and path to production.
 

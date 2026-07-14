@@ -32,8 +32,8 @@ python -m src.story_bank.pipeline eval/dataset/sample1.txt   # live model (needs
 Run it in Docker:
 
 ```bash
-docker build -t story-bank .
-docker run -p 8501:8501 --env-file .env story-bank
+docker build -t storyvault .
+docker run -p 8501:8501 --env-file .env storyvault
 ```
 
 ## Architecture
@@ -87,21 +87,72 @@ Reports (aggregate metrics only, no PII) are written to `eval/reports/` and comm
 ## Project structure
 
 ```
-src/story_bank/   ingest, redact (+backstop), generate, verify, quality,
-                  pipeline, schema, config, client, store, metrics, demo
-app/              streamlit_app.py (6-step no-code flow)
-prompts/          versioned redact / generate / verify / quality YAML
-eval/             dataset (cases.jsonl), score.py, run_eval.py, run_gen_eval.py, reports/
-docs/             BRD, PRD, EXECUTION_PLAN, pilot/ runbook + templates
-tests/            unit + offline end-to-end (no API key required)
+StoryVault/
+├── app/
+│   └── streamlit_app.py         # 6-step no-code flow + Demo mode + "Load sample"
+├── src/story_bank/
+│   ├── ingest.py                # text/file ingest + source hashing
+│   ├── redact.py                # model pass + deterministic regex backstop
+│   ├── generate.py              # grant / newsletter / social variants
+│   ├── verify.py                # faithfulness / grounding checker
+│   ├── quality.py               # LLM quality rubric (clarity/tone/usefulness)
+│   ├── pipeline.py              # end-to-end pipeline + CLI (--demo offline)
+│   ├── export.py                # schema-valid export + consent gate
+│   ├── store.py                 # SQLite persistence (redacted only) + audit log
+│   ├── metrics.py               # PII-free pilot telemetry + summary
+│   ├── demo.py                  # offline DemoClient (no API key)
+│   ├── client.py                # Anthropic wrapper: retries, token/cost, errors
+│   ├── schema.py                # Pydantic models + privacy invariants
+│   ├── config.py                # settings, thresholds, secrets (SecretStr)
+│   ├── prompts.py               # versioned prompt loader + JSON parsing
+│   └── smoke.py                 # model client smoke test
+├── prompts/                     # versioned redact / generate / verify / quality YAML
+├── eval/
+│   ├── dataset/cases.jsonl      # 30 labeled cases (12 adversarial)
+│   ├── score.py, run_eval.py, run_gen_eval.py
+│   └── reports/                 # aggregate-only metric reports (no PII)
+├── samples/                     # synthetic test inputs (+ README)
+├── tests/                       # 53 unit + offline end-to-end tests (no key needed)
+├── docs/                        # BRD, PRD, EXECUTION_PLAN, DEMO, pilot/, assets/
+├── Dockerfile, .dockerignore    # hardened container (OS-patched, non-root)
+├── .github/workflows/ci.yml     # pytest + eval gate + pip-audit
+├── requirements.txt, pyproject.toml, .env.example
 ```
 
 ## Documentation
-- [Demo & feature walkthrough](docs/DEMO.md) — screenshots + real output, from scratch
+- [Demo & feature walkthrough](docs/DEMO.md) — screenshots + real output
 - [Business Requirements (BRD)](docs/BRD.md)
 - [Product Requirements (PRD)](docs/PRD.md)
 - [Execution Plan](docs/EXECUTION_PLAN.md) — Phase 0 → M5
 - [Pilot runbook](docs/pilot/README.md) — outreach, consent, metrics
 
-## Status
-All build phases (M0–M5) implemented: ingest → redact → generate → verify → consent/approval → export, with an evaluation harness, persistence, observability, CI eval gate, and a container. Live eval thresholds and the real-org pilot require an API key / human pilot run.
+## Final outcomes
+
+All six build phases (**M0–M5**) are implemented and verified end-to-end. The full
+pipeline — ingest → redact → generate → verify → consent/approval → export — runs
+both as a no-code Streamlit app and a CLI, and works **completely offline** (Demo
+mode / `--demo`) so it can be evaluated without an API key or billing.
+
+| Area | Outcome |
+|---|---|
+| **Pipeline** | Ingest → two-layer redaction → 3 channel variants → faithfulness → consent gate → schema-valid export, wired into both UI and CLI |
+| **Redaction** | Model pass **+** deterministic regex backstop; backstop precision **1.0** on the labeled set (structured PII); category-only detections |
+| **Generation** | Grant / newsletter / social variants with voice + reading-level controls; faithfulness/grounding flags per story |
+| **Privacy** | Redact-before-store, PII-free logs & metrics, `SecretStr` secrets, consent-gated publishing |
+| **Quality bar** | **53 tests passing**, Ruff clean, offline end-to-end coverage (no key required) |
+| **Ops** | SQLite persistence (redacted-only) + audit log, latency/cost metering, GitHub Actions CI (pytest + eval gate + `pip-audit`), hardened Docker image |
+| **Docs** | BRD, PRD, execution plan, [demo walkthrough](docs/DEMO.md) with screenshots + real output, pilot runbook |
+
+### Verified locally
+`python -m pytest -q` → **53 passed** · `ruff check .` → clean · app boots (HTTP 200) ·
+`--demo` CLI redacts + generates + exports offline · consent gate blocks
+un-approved exports.
+
+### Pending (require an API key with billing, or a human)
+- **Live eval numbers** — the ≥ 0.99 recall / ≥ 0.98 faithfulness gates need a real
+  model pass (`ANTHROPIC_API_KEY`); the offline backstop can't catch unstructured
+  PII (names, cities, health) on its own.
+- **Real-org pilot (M4)** — outreach, consent, supervised sessions, partner quote.
+- **Non-technical user test + screen recording (M3)** — human capture.
+- **Push + deploy** — `git remote add origin … && git push` (needs GitHub auth);
+  optional deploy to Streamlit Community Cloud.
